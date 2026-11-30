@@ -1,0 +1,24 @@
+Lisas år som app på telefonen
+=============================
+
+Den här mappen är hela appen. Lägg upp den på en webbadress som börjar med https,
+så kan studenterna installera den på telefonen med egen ikon.
+
+Lägga upp den gratis med GitHub Pages
+1. Skapa ett konto på github.com.
+2. Skapa ett nytt repository, till exempel "lisas-ar". Välj Public.
+3. Klicka "Add file" och sedan "Upload files". Dra in allt som ligger i den här mappen
+   (index.html, sw.js, manifest.webmanifest och mapparna css, js och icons). Klicka "Commit changes".
+4. Gå till Settings, sedan Pages. Under "Branch" väljer du main och / (root), och klickar Save.
+5. Efter någon minut finns appen på https://ANVÄNDARNAMN.github.io/lisas-ar/
+
+Installera på telefonen
+- iPhone: öppna länken i Safari, tryck på Dela-knappen och välj "Lägg till på hemskärmen".
+- Android: öppna länken i Chrome, tryck på menyn (tre prickar) och välj "Installera app"
+  eller "Lägg till på startskärmen".
+
+Uppdatera appen
+Ladda upp de nya filerna till samma repository. Studenternas app hämtar den nya versionen
+nästa gång de öppnar den med internet. Utan internet fungerar den senast sparade versionen.
+
+Svaren sparas bara i varje students egen telefon eller webbläsare.
