@@ -1,22 +1,12 @@
 /* Sparar appen i telefonen så att den fungerar utan nät. Hämtar alltid den senaste versionen när nätet finns. */
-var CACHE = "lisas-ar-202611301346";
+var CACHE = "lisas-ar-202611301356";
 var FILES = [
   "./",
   "index.html",
   "manifest.webmanifest",
-  "css/app.css",
-  "js/ch-budget.js",
-  "js/ch-ic.js",
-  "js/ch-inkomst.js",
-  "js/ch-optimum.js",
-  "js/ch-pengar.js",
-  "js/ch-rantan.js",
-  "js/core.js",
-  "js/econ.js",
-  "js/tid-common.js",
-  "icons/icon-180.png",
-  "icons/icon-192.png",
-  "icons/icon-512.png"
+  "icon-180.png",
+  "icon-192.png",
+  "icon-512.png"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
