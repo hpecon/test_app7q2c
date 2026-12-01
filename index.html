@@ -235,6 +235,28 @@ figure.graph figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 6
   .g-handle { stroke-width: 3; }
 }
 
+/* Installera-rutan på startsidan och instruktionsrutan */
+.inst-card { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin: -8px 0 24px; }
+.inst-big { flex: none; width: 34px; height: 34px; color: var(--accent); }
+.inst-big svg { width: 100%; height: 100%; }
+.inst-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.inst-text span { color: var(--muted); font-size: 0.95rem; }
+.inst-card .btn { flex: none; }
+@media (max-width: 480px) { .inst-card { flex-wrap: wrap; } .inst-card .btn { width: 100%; } }
+.inst-backdrop { position: fixed; inset: 0; background: rgba(15, 18, 28, 0.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 12px; }
+@media (min-width: 640px) { .inst-backdrop { align-items: center; } }
+.inst-sheet { position: relative; background: var(--panel); color: var(--ink); border-radius: 16px; width: 100%; max-width: 460px; max-height: 88vh; overflow: auto; padding: 22px 20px 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+.inst-sheet h2 { margin: 0 32px 12px 0; font-size: 1.3rem; }
+.inst-close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.inst-steps { margin: 0 0 12px; padding-left: 1.4em; }
+.inst-steps li { margin: 0 0 12px; line-height: 1.5; }
+.inst-ic { display: inline-flex; vertical-align: middle; width: 26px; height: 26px; color: var(--accent); fill: var(--accent); margin: -3px 2px 0; }
+.inst-ic svg { width: 100%; height: 100%; }
+.inst-ic svg circle[r="1.8"], .inst-ic svg circle[r="2.2"] { fill: currentColor; }
+.inst-note { color: var(--muted); font-size: 0.93rem; margin: 10px 0; }
+.inst-copy { display: flex; gap: 8px; margin: 8px 0 4px; }
+.inst-copy input { flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+
 </style>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#4a4ac4">
@@ -632,6 +654,7 @@ window.App = (function () {
       "<p>Interaktiva övningar till föreläsningarna <b>Beslut över tid</b> och <b>Beslut under risk</b> i NEK 103 Tillämpad ekonomi. " +
       "Följ Lisa och hennes vänner, dra i graferna och testa dig själv. Varje kapitel tar ungefär tio minuter.</p>");
     wrap.appendChild(intro);
+    if (window.Install) Install.banner(wrap);
     var worlds = el("div", "worlds");
     [["tid", "Beslut över tid", "räntor, sparande och lån"], ["risk", "Beslut under risk", "lotterier, riskattityd och försäkring"]].forEach(function (w) {
       var sec = el("section", "world");
@@ -818,6 +841,159 @@ window.App = (function () {
     route();
   }
   return { register: register, start: start, el: el };
+})();
+
+</script>
+<script>
+/* Installera-knappen på startsidan.
+   Android/Chrome: öppnar telefonens egen installationsruta.
+   iPhone: Apple tillåter inte att en sida installerar sig själv, så knappen visar exakt vilka knappar man trycker på.
+   Visas bara när sidan ligger på en riktig webbadress med manifest (inte i claude.ai-versionen). */
+window.Install = (function () {
+  "use strict";
+  var deferred = null, installed = false, slot = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener("appinstalled", function () { installed = true; deferred = null; if (slot) slot.innerHTML = ""; });
+
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/.test(ua);
+  var iosOtherBrowser = isIOS && /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser/.test(ua);
+  var inApp = /FBAN|FBAV|Instagram|LinkedInApp|Line\/|MicroMessenger|Snapchat|GSA\/|Twitter|TikTok|; wv\)/.test(ua);
+
+  function standalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  }
+  function available() {
+    return !!document.querySelector('link[rel="manifest"]') && (location.protocol === "https:" || location.hostname === "localhost");
+  }
+  function pageUrl() { return location.origin + location.pathname; }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  /* Små ikoner som liknar knapparna på telefonen */
+  var ICON = {
+    dots: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="14" r="1.8"/><circle cx="14" cy="14" r="1.8"/><circle cx="19.5" cy="14" r="1.8"/></svg>',
+    share: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 11H7.5A1.5 1.5 0 0 0 6 12.5v11A1.5 1.5 0 0 0 7.5 25h13a1.5 1.5 0 0 0 1.5-1.5v-11a1.5 1.5 0 0 0-1.5-1.5H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 17V3M9.5 7.5 14 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    add: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="4" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 9v10M9 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    menu: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="7" r="2.2"/><circle cx="14" cy="14" r="2.2"/><circle cx="14" cy="21" r="2.2"/></svg>',
+    phone: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="8" y="2.5" width="12" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 22h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  };
+  function ic(name) { return '<span class="inst-ic">' + ICON[name] + "</span>"; }
+
+  /* Knapp som kopierar sidans adress */
+  function copyButton(host) {
+    var row = el("div", "inst-copy");
+    var inp = el("input"); inp.type = "text"; inp.readOnly = true; inp.value = pageUrl(); inp.setAttribute("aria-label", "Appens adress");
+    var b = el("button", "btn primary", "Kopiera länken"); b.type = "button";
+    b.onclick = function () {
+      function done() { b.textContent = "Kopierad!"; setTimeout(function () { b.textContent = "Kopiera länken"; }, 2200); }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(pageUrl()).then(done, fallback); }
+        else fallback();
+      } catch (e) { fallback(); }
+      function fallback() { inp.focus(); inp.select(); try { document.execCommand("copy"); done(); } catch (e) { b.textContent = "Markera och kopiera"; } }
+    };
+    row.appendChild(inp); row.appendChild(b); host.appendChild(row);
+  }
+
+  /* Ruta med instruktioner */
+  function sheet(title, build) {
+    var back = el("div", "inst-backdrop");
+    var box = el("div", "inst-sheet"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
+    var close = el("button", "inst-close", "×"); close.type = "button"; close.setAttribute("aria-label", "Stäng");
+    box.appendChild(close);
+    box.appendChild(el("h2", null, title));
+    build(box);
+    back.appendChild(box); document.body.appendChild(back);
+    var prev = document.activeElement;
+    function shut() { document.removeEventListener("keydown", onKey); back.remove(); if (prev && prev.focus) prev.focus(); }
+    function onKey(e) { if (e.key === "Escape") shut(); }
+    close.onclick = shut;
+    back.addEventListener("click", function (e) { if (e.target === back) shut(); });
+    document.addEventListener("keydown", onKey);
+    close.focus();
+  }
+  function steps(box, items) {
+    var ol = el("ol", "inst-steps");
+    items.forEach(function (t) { ol.appendChild(el("li", null, t)); });
+    box.appendChild(ol);
+  }
+
+  function showIOS() {
+    if (iosOtherBrowser || inApp) {
+      sheet("Öppna sidan i Safari först", function (box) {
+        box.appendChild(el("p", null, "På iPhone går det bara att lägga appen på hemskärmen från <b>Safari</b>. Den här sidan är öppnad i en annan app eller webbläsare."));
+        steps(box, [
+          "Tryck på <b>Kopiera länken</b> här nedanför.",
+          "Öppna <b>Safari</b> och klistra in länken i adressfältet.",
+          "Tryck på <b>Installera</b> på sidan igen, så får du stegen för Safari."
+        ]);
+        copyButton(box);
+      });
+      return;
+    }
+    sheet("Lägg appen på hemskärmen", function (box) {
+      steps(box, [
+        "Tryck på " + ic("dots") + " <b>knappen med tre prickar</b> intill adressfältet.",
+        "Tryck på " + ic("share") + " <b>Dela</b>.",
+        "Scrolla ner i listan och tryck på " + ic("add") + " <b>Lägg till på hemskärmen</b>.",
+        "Låt <b>Öppna som webbapp</b> vara påslaget och tryck på <b>Lägg till</b>."
+      ]);
+      box.appendChild(el("p", "inst-note", "Har du en äldre iPhone sitter " + ic("share") + " Dela-knappen direkt i raden längst ner. Hoppa då över steg 1."));
+      box.appendChild(el("p", "inst-note", "Ser du ingen knapp med tre prickar och ingen Dela-knapp? Då är sidan öppnad inne i en annan app, till exempel Mail eller Messenger. Kopiera länken och öppna den i Safari:"));
+      copyButton(box);
+    });
+  }
+  function showAndroid() {
+    sheet("Lägg appen på startskärmen", function (box) {
+      if (inApp) {
+        box.appendChild(el("p", null, "Sidan är öppnad inne i en annan app. Öppna den i <b>Chrome</b> först: tryck på menyn i appen och välj <b>Öppna i Chrome</b>, eller kopiera länken och klistra in den i Chrome."));
+        copyButton(box);
+        return;
+      }
+      steps(box, [
+        "Tryck på " + ic("menu") + " <b>menyn</b> uppe till höger i Chrome.",
+        "Välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.",
+        "Bekräfta genom att trycka på <b>Installera</b> eller <b>Lägg till</b>."
+      ]);
+      box.appendChild(el("p", "inst-note", "Använder du en annan webbläsare än Chrome heter valet ungefär likadant och finns i webbläsarens meny."));
+    });
+  }
+  function showDesktop() {
+    sheet("Installera appen på telefonen", function (box) {
+      box.appendChild(el("p", null, "Öppna den här adressen på din telefon. Där finns samma knapp, som visar hur du lägger appen på hemskärmen."));
+      copyButton(box);
+      box.appendChild(el("p", "inst-note", "Du kan också använda appen här i webbläsaren, precis som den är."));
+    });
+  }
+
+  function onClick() {
+    if (deferred) {
+      var d = deferred; deferred = null;
+      d.prompt();
+      d.userChoice.then(function (c) { if (c && c.outcome === "accepted" && slot) slot.innerHTML = ""; }, function () {});
+      return;
+    }
+    if (isIOS) showIOS(); else if (isAndroid) showAndroid(); else showDesktop();
+  }
+
+  /* Rutan på startsidan */
+  function banner(container) {
+    if (!available() || standalone() || installed) return;
+    slot = el("div", "inst-slot");
+    var mobile = isIOS || isAndroid;
+    var card = el("div", "inst-card");
+    card.innerHTML = '<span class="inst-big">' + ICON.phone + "</span>" +
+      '<div class="inst-text"><b>' + (mobile ? "Lägg appen på hemskärmen" : "Vill du ha appen på telefonen?") + "</b>" +
+      "<span>" + (mobile ? "Då öppnas den som en vanlig app, i helskärm och även utan internet." : "Den går att installera med en egen ikon.") + "</span></div>";
+    var b = el("button", "btn primary", mobile ? "Installera" : "Så gör du"); b.type = "button";
+    b.onclick = onClick;
+    card.appendChild(b);
+    slot.appendChild(card);
+    container.appendChild(slot);
+  }
+
+  return { banner: banner, _show: { ios: showIOS, android: showAndroid, desktop: showDesktop } };
 })();
 
 </script>
